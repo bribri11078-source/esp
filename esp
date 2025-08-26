@@ -1,0 +1,73 @@
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+-- Function to apply highlight + name tag
+local function applyESP(character, player)
+	if player == LocalPlayer then return end
+	
+	-- Remove old highlight/name if they exist
+	if character:FindFirstChild("ESP_Highlight") then
+		character.ESP_Highlight:Destroy()
+	end
+	if character:FindFirstChild("ESP_Name") then
+		character.ESP_Name:Destroy()
+	end
+
+	-- Highlight (always red)
+	local highlight = Instance.new("Highlight")
+	highlight.Name = "ESP_Highlight"
+	highlight.FillColor = Color3.fromRGB(255, 0, 0) -- 🔴 Red
+	highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+	highlight.FillTransparency = 0.5
+	highlight.OutlineTransparency = 0
+	highlight.Parent = character
+
+	-- BillboardGui for name
+	local head = character:FindFirstChild("Head")
+	if head then
+		local billboard = Instance.new("BillboardGui")
+		billboard.Name = "ESP_Name"
+		billboard.Size = UDim2.new(0, 200, 0, 50)
+		billboard.StudsOffset = Vector3.new(0, 2, 0)
+		billboard.AlwaysOnTop = true
+		billboard.MaxDistance = 150 -- 👈 visible from far, shrinks with distance
+		billboard.Parent = head
+
+		local textLabel = Instance.new("TextLabel")
+		textLabel.Size = UDim2.new(1, 0, 1, 0)
+		textLabel.BackgroundTransparency = 1
+		textLabel.Text = player.Name
+		textLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+		textLabel.TextStrokeTransparency = 0
+		textLabel.TextScaled = true
+		textLabel.Font = Enum.Font.SourceSansBold
+		textLabel.Parent = billboard
+	end
+end
+
+-- Apply ESP to all players
+local function refreshESP()
+	for _, player in pairs(Players:GetPlayers()) do
+		if player ~= LocalPlayer and player.Character then
+			applyESP(player.Character, player)
+		end
+	end
+end
+
+-- Run once at start
+refreshESP()
+
+-- Keep refreshing every 5 seconds
+task.spawn(function()
+	while task.wait(5) do
+		refreshESP()
+	end
+end)
+
+-- Also refresh when a new player spawns
+Players.PlayerAdded:Connect(function(player)
+	player.CharacterAdded:Connect(function(char)
+		task.wait(1) -- small delay to let character load
+		applyESP(char, player)
+	end)
+end)
